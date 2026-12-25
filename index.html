@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 </head>
 <body>
-<title>Sorry bouquet</title>
-<meta name="claude:search" content="An animated lavender bouquet apology gift. Tap the envelope, blossoms swirl in, paper and ribbon wrap them, and the word Sorry appears. Drag to turn it.">
-<meta name="claude:viewport-fit-sides" content="cover">
+<title>Abeba: send a flower that never wilts</title>
+<meta name="description" content="Make an animated bouquet with your own words and send it as a link. Free.">
+<meta property="og:title" content="Abeba: a flower gift for you">
+<meta property="og:description" content="An animated bouquet with a personal message. Free to make your own.">
+<meta property="og:type" content="website">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Ethiopic:wght@400;600&display=swap">
 <style>
 /* layout: full-screen sky; message on top, bouquet centre, controls bottom; editor sheet */
@@ -19,7 +21,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);overflow:hidde
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
 header{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:0;right:0;text-align:center;padding-inline:max(16px,env(safe-area-inset-left,0px));pointer-events:none;text-shadow:0 2px 14px #000;transition:opacity 1.2s,transform 1.2s}
 header.wait{opacity:0;transform:translateY(8px)}
-h1{margin:0;font:italic 600 clamp(3rem,16vw,5rem)/1.3 Georgia,serif;overflow-wrap:anywhere}
+h1{margin:0;font-size:clamp(1.4rem,6vw,2.2rem);font-weight:600;overflow-wrap:anywhere}
 header p{margin:.35rem auto 0;max-width:32ch;color:var(--mute);line-height:1.6;font-size:clamp(.9rem,3.6vw,1.05rem);overflow-wrap:anywhere}
 nav{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:0;right:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding-inline:16px}
 button,input,textarea{font:inherit;color:var(--fg);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:.5rem 1rem}
@@ -36,30 +38,71 @@ output{font-size:.8rem;color:var(--mute);line-height:1.5;overflow-wrap:anywhere}
 #letter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 32px));box-sizing:border-box;background:#f7f2ff;color:#261a55;border-radius:6px;padding:28px 24px;box-shadow:0 20px 60px #000c;line-height:2;max-height:70%;overflow:auto;z-index:1;white-space:pre-wrap;overflow-wrap:anywhere}
 #letter button{display:block;margin:18px auto 0;background:#261a55}
 @media (prefers-reduced-motion:reduce){#open{animation:none}}
+nav a,nav button,.row button,.row a{font:inherit;font-size:.95rem;color:var(--fg);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:.55rem 1rem;text-decoration:none;cursor:pointer;text-align:center}
+nav .main,.row .main{background:#6d5ce8;border-color:#a99bff}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 40%}
+form{bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-height:72%;z-index:1}
+select{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.5rem;width:100%}
+h1{font-family:Georgia,var(--font);font-style:italic;font-size:clamp(2rem,10vw,3.6rem)}
+header p{display:none}
 </style>
 <canvas id="c" aria-label="Animated flower bouquet"></canvas>
-<header id="h" class="wait"><h1 id="title">Sorry</h1></header>
-<div id="intro"><p id="hello">I have something for you</p>
+<header id="h" class="wait"><h1 id="title"></h1><p id="msg"></p></header>
+<div id="intro" hidden><p id="hello"></p>
 <button id="open" aria-label="Open the gift"><svg viewBox="0 0 200 160" width="100%"><rect x="10" y="20" width="180" height="125" rx="10" fill="#efe8ff"/><path d="M10 28 100 95 190 28" fill="none" stroke="#a99bff" stroke-width="4"/><path d="M12 142 75 78M188 142 125 78" stroke="#cabfff" stroke-width="3"/><path d="M100 115c-34-20-27-50-10-47 6 1 9 5 10 9 1-4 4-8 10-9 17-3 24 27-10 47z" fill="#d9467f"/></svg></button>
-<p>Tap to open</p></div>
+<p data-t="tap"></p></div>
+<article id="letter" hidden><span id="lt"></span><button type="button" id="close" data-t="close"></button></article>
+<form id="f" hidden>
+<label><span data-t="head"></span><input id="hd" maxlength="24" list="ideas"></label>
+<datalist id="ideas"><option value="Sorry"><option value="I love you"><option value="Happy birthday"><option value="Thank you"><option value="Miss you"><option value="Congratulations"><option value="ይቅርታ"><option value="እወድሻለሁ"><option value="መልካም ልደት"></datalist>
+<label><span data-t="to"></span><input id="to" maxlength="24"></label>
+<label><span data-t="msg"></span><textarea id="m" rows="3" maxlength="300" style="border-radius:10px"></textarea></label>
+<label><span data-t="from"></span><input id="from" maxlength="24"></label>
+<label><span data-t="flower"></span><select id="k"><option value="0" data-t="lav"></option><option value="1" data-t="rose"></option><option value="2" data-t="sun"></option></select></label>
+<label><span data-t="color"></span><select id="col"><option value="0" data-t="c0"></option><option value="1" data-t="c1"></option><option value="2" data-t="c2"></option></select></label>
+<div class="row"><button type="button" id="prev" data-t="preview"></button><button type="submit" class="main" data-t="copy"></button>
+<a id="tg" target="_blank" rel="noopener">Telegram</a><a id="wa" target="_blank" rel="noopener">WhatsApp</a></div>
+<input id="url" readonly hidden aria-label="Gift link">
+<output id="out" role="status"></output>
+<small data-t="note" style="color:var(--mute);line-height:1.5"></small>
+</form>
+<nav>
+<button id="make" class="main" data-t="make"></button>
+<button id="back" class="main" data-t="back"></button>
+<button id="read" data-t="letter"></button>
+<button id="replay" data-t="replay"></button>
+<button id="snd"></button>
+<a id="own" data-t="own"></a>
+<button id="lang"></button>
+</nav>
 <script>
 const $=id=>document.getElementById(id), cv=$('c'), g=cv.getContext('2d');
 const PAL=[ // deep, body, light, stem, paper, ribbon
  ['#3b2a9e','#6a55e0','#b7a8ff','#4f6aa8','170,180,245','#6d5ce8'],
  ['#8e1c5a','#d9468c','#ffb3d4','#4d7a68','245,190,215','#e0559a'],
  ['#8a5200','#e39a12','#ffe08a','#5c7a45','245,220,170','#d99a20']];
-let gift={to:'Sorry',c:0,k:0};
+const T={en:{tap:'Tap to open',close:'Close',head:'Big word on top',to:'Their name',msg:'Your letter (optional)',from:'Your name',flower:'Flower',lav:'Lavender',rose:'Rose',sun:'Sunflower',color:'Paper and ribbon',c0:'Purple',c1:'Pink',c2:'Gold',preview:'Preview',copy:'Copy link',make:'Make yours, free',back:'Back to editing',letter:'Read letter',replay:'Replay',own:'Send your own',on:'Sound on',off:'Sound off',note:'Your words are stored inside the link, not on a server. Anyone who has the link can read them.',copied:'Link copied. Paste it in any chat.',manual:'Copy the link above.',gift:'A gift for you',forx:'A gift for '},
+am:{tap:'ለመክፈት ንካ',close:'ዝጋ',head:'ከላይ የሚታየው ቃል',to:'የሚቀበለው ሰው ስም',msg:'ደብዳቤ (ካስፈለገ)',from:'የአንተ/ቺ ስም',flower:'አበባ',lav:'ላቬንደር',rose:'ጽጌረዳ',sun:'የሱፍ አበባ',color:'መጠቅለያና ሪባን',c0:'ሐምራዊ',c1:'ሮዝ',c2:'ወርቃማ',preview:'ቅድመ እይታ',copy:'ሊንክ ቅዳ',make:'የራስህን በነፃ ሥራ',back:'ወደ ማስተካከያ',letter:'ደብዳቤ',replay:'እንደገና',own:'አንተም ላክ',on:'ድምጽ አብራ',off:'ድምጽ አጥፋ',note:'ጽሑፉ ሊንኩ ውስጥ ነው፤ ሰርቨር ላይ አይቀመጥም። ሊንኩ ያለው ሰው ያነበዋል።',copied:'ሊንኩ ተቀድቷል። ቻት ላይ ለጥፈው።',manual:'ከላይ ያለውን ሊንክ ቅዳ።',gift:'የተላከ ስጦታ አለ',forx:'ስጦታ ለ '}};
+let lang='en';try{lang=localStorage.getItem('lang')==='am'?'am':'en'}catch(e){}
+let gift={h:'Sorry',to:'',m:'',from:'',k:0,c:0};
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([1,o.h,o.to,o.m,o.from,o.k,o.c])))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function dec(h){try{if(!h.startsWith('#g='))return null;const a=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.slice(3).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+ if(a[0]!==1)return null;const str=(v,n)=>String(v??'').slice(0,n),pick=v=>[0,1,2].includes(v)?v:0;
+ return{h:str(a[1],24),to:str(a[2],24),m:str(a[3],300),from:str(a[4],24),k:pick(a[5]),c:pick(a[6])}}catch(e){return null}}
+const got=dec(location.hash);if(got)gift=got;
+let mode=got?'gift':'demo';
+
 let seed=7;const R=(a=0,b=1)=>{seed=(seed*16807)%2147483647;return a+(b-a)*(seed/2147483647)};
 const clamp=x=>x<0?0:x>1?1:x, ease=x=>1-Math.pow(1-clamp(x),3);
 const BX=500,BY=1080; // tie point
-let stems=[],flor=[],sprites=[],tw=[],burst=[];
+let order=null,sorted=0,stems=[],flor=[],sprites=[],tw=[],burst=[];
 function sprite(col,hi){const s=document.createElement('canvas');s.width=s.height=32;const x=s.getContext('2d');
  for(const [dx,dy,r] of [[16,11,8],[11,19,8],[21,19,8]]){const gr=x.createRadialGradient(dx-2,dy-3,1,dx,dy,r);gr.addColorStop(0,hi);gr.addColorStop(1,col);x.fillStyle=gr;x.beginPath();x.ellipse(dx,dy,r*.82,r,0,0,7);x.fill()}return s}
 function petal(col,hi,pointed){const s=document.createElement('canvas');s.width=s.height=48;const x=s.getContext('2d');
  const gr=x.createLinearGradient(24,46,24,2);gr.addColorStop(0,col);gr.addColorStop(1,hi);x.fillStyle=gr;x.beginPath();x.moveTo(24,46);
  if(pointed){x.quadraticCurveTo(6,26,24,2);x.quadraticCurveTo(42,26,24,46)}else{x.bezierCurveTo(-4,30,4,0,24,7);x.bezierCurveTo(44,0,52,30,24,46)}
  x.fill();x.strokeStyle='rgba(0,0,0,.22)';x.lineWidth=1.2;x.stroke();return s}
-function build(){seed=7;stems=[];flor=[];const p=PAL[gift.c],K=gift.k;
+function build(){order=null;seed=7;stems=[];flor=[];const p=PAL[gift.c],K=gift.k;
  sprites=K==0?[sprite(p[0],p[1]),sprite(p[1],p[2]),sprite(p[1],'#e4dcff')]
   :K==1?[petal(p[0],p[1]),petal(p[0],p[2]),petal(p[1],p[2])]
   :[petal('#c76a00','#ffc21c',1),petal('#e08a00','#ffe25a',1),petal('#2b1606','#8a5418')];
@@ -83,7 +126,7 @@ for(let i=0;i<130;i++)tw.push({x:Math.random(),y:Math.random(),ph:Math.random()*
 
 let W,H,S,OX,OY,dpr;
 function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
- const top=Math.max($('h').offsetHeight+24,90),bot=16,avail=H-top-bot;
+ const top=Math.max($('h').offsetHeight+24,90),bot=innerWidth<520?116:70,avail=H-top-bot;
  S=Math.min(W/940,avail/1230);OX=W/2-500*S;OY=top+(avail-1230*S)/2-140*S}
 addEventListener('resize',size);
 
@@ -100,7 +143,7 @@ function sheet(pts,k,dx,dy,alpha){if(k<=0)return;const e=ease(k),rgb=PAL[gift.c]
 
 let start=performance.now(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function frame(now){
- const t=still?20:(now-start)/1000,time=still?0:now/1000,p=PAL[gift.c];
+ const t=still?20:Math.max(0,(now-start)/1000),time=still?0:now/1000,p=PAL[gift.c];
  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#04020c';g.fillRect(0,0,W,H);
  const neb=ease((t-2.5)/3);
  for(const [x,y,r,c] of [[.2,.28,.8,p[0]],[.85,.45,.7,p[1]],[.5,.7,.9,p[0]]]){
@@ -123,7 +166,7 @@ function frame(now){
   for(let i=1;i<=10;i++){const u=i/10*k,q=pt(s,u);g.lineTo(q[0]+(w+s.rx)*u*u,q[1])}g.stroke()}
  g.globalAlpha=1;
  // blossoms, far stems first
- const order=flor.slice().sort((a,b)=>a.s.rz-b.s.rz||0);
+ if(!order||Math.abs(yaw-sorted)>.04){sorted=yaw;order=flor.slice().sort((a,b)=>a.s.rz-b.s.rz||0)}
  if(gift.k){g.strokeStyle='#4d7a4a';}
  for(const f of order){const k=clamp((t-f.t0)/1.7);if(!k)continue;const e=ease(k),rest=1-e,a=f.a+rest*f.spin,s=f.s;
   const u=f.u,depth=1+s.rz/1400;
@@ -145,8 +188,8 @@ function frame(now){
   // trailing cord
   const c=ease((t-5.8)/1.6);if(c){g.lineWidth=5;g.strokeStyle=p[5];g.beginPath();g.moveTo(BX+20,BY+15);
    for(let i=1;i<=40*c;i++){const u=i/40,m=1-u;g.lineTo(m*m*m*520+3*m*m*u*620+3*m*u*u*700+u*u*u*900,m*m*m*1095+3*m*m*u*1120+3*m*u*u*1330+u*u*u*1310+Math.sin(u*9+time*1.5)*5*u)}g.stroke()}
-  if(gift.to){g.save();g.translate(BX-55,BY+55);g.rotate(.2+Math.sin(time*1.4)*.05);g.globalAlpha=r;g.fillStyle='#f4efff';
-   g.beginPath();g.roundRect(-85,0,170,62,9);g.fill();g.fillStyle='#2a1c63';g.textAlign='center';g.textBaseline='middle';g.font="600 30px 'Noto Serif Ethiopic',Nyala,serif";g.fillText(gift.to,0,33,150);g.restore()}
+  if(gift.to||gift.h){g.save();g.translate(BX-55,BY+55);g.rotate(.2+Math.sin(time*1.4)*.05);g.globalAlpha=r;g.fillStyle='#f4efff';
+   g.beginPath();g.roundRect(-85,0,170,62,9);g.fill();g.fillStyle='#2a1c63';g.textAlign='center';g.textBaseline='middle';g.font="600 30px 'Noto Serif Ethiopic',Nyala,serif";g.fillText(gift.to||gift.h,0,33,150);g.restore()}
  }
  // opening star + twinkles
  if(t<1.6)sparkle(BX,1000,70*Math.sin(Math.PI*clamp(t/1.6)),.9);
@@ -167,14 +210,39 @@ if(t>6){const a=clamp((t-6)/2);
 let ac=null,on=false;
 function note(f,d,v=.07){if(!on||!ac)return;const o=ac.createOscillator(),a=ac.createGain(),s=ac.currentTime+d;o.frequency.value=f;a.gain.setValueAtTime(0,s);a.gain.linearRampToValueAtTime(v,s+.03);a.gain.exponentialRampToValueAtTime(.0001,s+1.8);o.connect(a).connect(ac.destination);o.start(s);o.stop(s+2)}
 function tune(){[523,659,784,880,1047,880,784,1047,1319,1175,1047,784,880,1047].forEach((f,i)=>note(f,.5+i*.45))}
-function show(){build();size();start=performance.now();tune()}
+const t_=k=>T[lang][k];
+function ui(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t_(e.dataset.t));
+ $('lang').textContent=lang==='en'?'አማርኛ':'English';$('snd').textContent=t_(on?'off':'on');
+ $('hello').textContent=gift.to?t_('forx')+gift.to:t_('gift');
+ const vis={make:mode==='demo',back:mode==='preview',read:!!gift.m&&(mode==='gift'||mode==='preview'),replay:mode!=='edit',snd:mode!=='edit',own:mode==='gift',lang:mode!=='gift'&&mode!=='preview'};
+ for(const id in vis)$(id).hidden=!vis[id];
+ document.querySelector('nav').hidden=mode==='edit';$('f').hidden=mode!=='edit';$('own').href=location.pathname}
+function show(){$('title').textContent=gift.h;$('letter').hidden=true;$('h').classList.add('wait');build();size();start=performance.now();tune()}
 let yaw=0,drag=null,typer=0;
-$('open').onclick=()=>{$('intro').hidden=true;try{ac=ac||new AudioContext();ac.resume();on=true}catch(e){}show()};
+function sound(v){on=v;if(on){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}$('snd').textContent=t_(on?'off':'on')}
+$('open').onclick=()=>{$('intro').hidden=true;sound(true);show()};
+$('read').onclick=()=>{const text=(gift.to?gift.to+',\n\n':'')+gift.m+(gift.from?'\n\n— '+gift.from:'');let i=0;clearInterval(typer);$('lt').textContent='';$('letter').hidden=false;
+ typer=setInterval(()=>{$('lt').textContent=text.slice(0,++i);if(i>=text.length)clearInterval(typer)},35)};
+$('close').onclick=()=>{$('letter').hidden=true;clearInterval(typer)};
+$('replay').onclick=show;
+$('snd').onclick=()=>{sound(!on);if(on)show()};
 function pop(e){const x=(e.clientX-OX)/S,y=(e.clientY-OY)/S;for(let i=0;i<28;i++){const a=Math.random()*7,v=Math.random()*6+1;burst.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,life:1,sh:i%3})}note(880+Math.random()*440,0)}
 cv.onpointerdown=e=>{drag={x:e.clientX,yaw,moved:false};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(!drag)return;const d=e.clientX-drag.x;if(Math.abs(d)>8)drag.moved=true;yaw=Math.max(-.9,Math.min(.9,drag.yaw+d*.006))};
 cv.onpointerup=e=>{if(drag&&!drag.moved)pop(e);drag=null};cv.onpointercancel=()=>drag=null;
-build();size();requestAnimationFrame(frame);
+const link=()=>location.origin+location.pathname+'#g='+enc(gift);
+function read(){gift={h:$('hd').value.trim(),to:$('to').value.trim(),m:$('m').value.trim(),from:$('from').value.trim(),k:+$('k').value,c:+$('col').value}}
+function fill(){$('hd').value=gift.h;$('to').value=gift.to;$('m').value=gift.m;$('from').value=gift.from;$('k').value=gift.k;$('col').value=gift.c}
+function links(){const u=encodeURIComponent(link()),x=encodeURIComponent(t_('gift')+' 💐');$('tg').href=`https://t.me/share/url?url=${u}&text=${x}`;$('wa').href=`https://wa.me/?text=${x}%20${u}`;$('url').value=link()}
+let pending;
+$('f').oninput=e=>{if(e.target.id==='url')return;read();links();$('out').textContent='';$('url').hidden=true;clearTimeout(pending);pending=setTimeout(show,500)};
+$('make').onclick=$('back').onclick=()=>{mode='edit';$('letter').hidden=true;fill();links();ui()};
+$('prev').onclick=()=>{read();mode='preview';ui();show()};
+$('f').onsubmit=async e=>{e.preventDefault();read();links();$('url').hidden=false;try{await navigator.clipboard.writeText(link());$('out').textContent=t_('copied')}catch(x){$('url').select();$('out').textContent=t_('manual')}};
+$('lang').onclick=()=>{lang=lang==='en'?'am':'en';try{localStorage.setItem('lang',lang)}catch(e){}ui();if(mode==='edit')links()};
+addEventListener('hashchange',()=>location.reload());
+ui();if(mode==='gift'){$('intro').hidden=false;build();size();start=1e12}else show();
+requestAnimationFrame(frame);
 document.fonts&&document.fonts.ready.then(size);
 </script>
 </body>

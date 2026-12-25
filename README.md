@@ -1,5 +1,6 @@
 # Abeba
 
-An animated lavender bouquet that says "Sorry". Tap the envelope to open, drag to turn.
+Make an animated bouquet with your own words and send it as a link. Free, no sign-up.
 
-Single static file: open `index.html`, or deploy the folder to any static host.
+The message is stored in the link itself (`#g=...`), so there is no server or database.
+Static site: deploy the folder to any static host.
