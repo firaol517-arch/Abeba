@@ -45,6 +45,10 @@ form{bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-height:72%;z-index:
 select{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.5rem;width:100%}
 h1{font-family:Georgia,var(--font);font-style:italic;font-size:clamp(2rem,10vw,3.6rem)}
 header p{display:none}
+summary{cursor:pointer;padding:.4rem 0}.opts{display:grid;gap:10px;padding-top:8px}
+fieldset{border:1px solid var(--line);border-radius:10px;display:flex;flex-wrap:wrap;gap:6px 14px;margin:0}
+.ck{display:flex;align-items:center;gap:6px}.ck input{width:auto}
+form .row{position:sticky;bottom:-17px;background:var(--panel);padding-block:8px}
 </style>
 <canvas id="c" aria-label="Animated flower bouquet"></canvas>
 <header id="h" class="wait"><h1 id="title"></h1><p id="msg"></p></header>
@@ -53,13 +57,19 @@ header p{display:none}
 <p data-t="tap"></p></div>
 <article id="letter" hidden><span id="lt"></span><button type="button" id="close" data-t="close"></button></article>
 <form id="f" hidden>
+<label><span data-t="occ"></span><select id="oc"><option value="0" data-t="o0"></option><option value="1" data-t="o1"></option><option value="2" data-t="o2"></option><option value="3" data-t="o3"></option><option value="4" data-t="o4"></option><option value="5" data-t="o5"></option></select></label>
 <label><span data-t="head"></span><input id="hd" maxlength="24" list="ideas"></label>
 <datalist id="ideas"><option value="Sorry"><option value="I love you"><option value="Happy birthday"><option value="Thank you"><option value="Miss you"><option value="Congratulations"><option value="ይቅርታ"><option value="እወድሻለሁ"><option value="መልካም ልደት"></datalist>
 <label><span data-t="to"></span><input id="to" maxlength="24"></label>
 <label><span data-t="msg"></span><textarea id="m" rows="3" maxlength="300" style="border-radius:10px"></textarea></label>
 <label><span data-t="from"></span><input id="from" maxlength="24"></label>
-<label><span data-t="flower"></span><select id="k"><option value="0" data-t="lav"></option><option value="1" data-t="rose"></option><option value="2" data-t="sun"></option></select></label>
-<label><span data-t="color"></span><select id="col"><option value="0" data-t="c0"></option><option value="1" data-t="c1"></option><option value="2" data-t="c2"></option></select></label>
+<label><span data-t="flower"></span><select id="k"><option value="0" data-t="lav"></option><option value="1" data-t="rose"></option><option value="2" data-t="sun"></option><option value="3" data-t="tulip"></option><option value="4" data-t="adey"></option><option value="5" data-t="daisy"></option></select></label>
+<label><span data-t="color"></span><select id="col"><option value="0" data-t="c0"></option><option value="1" data-t="c1"></option><option value="2" data-t="c2"></option><option value="3" data-t="c3"></option><option value="4" data-t="c4"></option><option value="5" data-t="c5"></option></select></label>
+<details><summary data-t="more"></summary><div class="opts">
+<label><span data-t="bg"></span><select id="bg"><option value="0" data-t="b0"></option><option value="1" data-t="b1"></option><option value="2" data-t="b2"></option><option value="3" data-t="b3"></option><option value="4" data-t="b4"></option></select></label>
+<label><span data-t="wrap"></span><select id="w"><option value="0" data-t="w0"></option><option value="1" data-t="w1"></option><option value="2" data-t="w2"></option></select></label>
+<label><span data-t="music"></span><select id="mu"><option value="0" data-t="m0"></option><option value="1" data-t="m1"></option><option value="2" data-t="m2"></option><option value="3" data-t="m3"></option></select></label>
+<fieldset><legend data-t="fx"></legend><label class="ck"><input type="checkbox" data-fx="1"><span data-t="f0"></span></label><label class="ck"><input type="checkbox" data-fx="2"><span data-t="f1"></span></label><label class="ck"><input type="checkbox" data-fx="4"><span data-t="f2"></span></label><label class="ck"><input type="checkbox" data-fx="8"><span data-t="f3"></span></label><label class="ck"><input type="checkbox" data-fx="16"><span data-t="f4"></span></label></fieldset></div></details>
 <div class="row"><button type="button" id="prev" data-t="preview"></button><button type="submit" class="main" data-t="copy"></button>
 <a id="tg" target="_blank" rel="noopener">Telegram</a><a id="wa" target="_blank" rel="noopener">WhatsApp</a></div>
 <input id="url" readonly hidden aria-label="Gift link">
@@ -80,15 +90,21 @@ const $=id=>document.getElementById(id), cv=$('c'), g=cv.getContext('2d');
 const PAL=[ // deep, body, light, stem, paper, ribbon
  ['#3b2a9e','#6a55e0','#b7a8ff','#4f6aa8','170,180,245','#6d5ce8'],
  ['#8e1c5a','#d9468c','#ffb3d4','#4d7a68','245,190,215','#e0559a'],
- ['#8a5200','#e39a12','#ffe08a','#5c7a45','245,220,170','#d99a20']];
-const T={en:{tap:'Tap to open',close:'Close',head:'Big word on top',to:'Their name',msg:'Your letter (optional)',from:'Your name',flower:'Flower',lav:'Lavender',rose:'Rose',sun:'Sunflower',color:'Paper and ribbon',c0:'Purple',c1:'Pink',c2:'Gold',preview:'Preview',copy:'Copy link',make:'Make yours, free',back:'Back to editing',letter:'Read letter',replay:'Replay',own:'Send your own',on:'Sound on',off:'Sound off',note:'Your words are stored inside the link, not on a server. Anyone who has the link can read them.',copied:'Link copied. Paste it in any chat.',manual:'Copy the link above.',gift:'A gift for you',forx:'A gift for '},
-am:{tap:'ለመክፈት ንካ',close:'ዝጋ',head:'ከላይ የሚታየው ቃል',to:'የሚቀበለው ሰው ስም',msg:'ደብዳቤ (ካስፈለገ)',from:'የአንተ/ቺ ስም',flower:'አበባ',lav:'ላቬንደር',rose:'ጽጌረዳ',sun:'የሱፍ አበባ',color:'መጠቅለያና ሪባን',c0:'ሐምራዊ',c1:'ሮዝ',c2:'ወርቃማ',preview:'ቅድመ እይታ',copy:'ሊንክ ቅዳ',make:'የራስህን በነፃ ሥራ',back:'ወደ ማስተካከያ',letter:'ደብዳቤ',replay:'እንደገና',own:'አንተም ላክ',on:'ድምጽ አብራ',off:'ድምጽ አጥፋ',note:'ጽሑፉ ሊንኩ ውስጥ ነው፤ ሰርቨር ላይ አይቀመጥም። ሊንኩ ያለው ሰው ያነበዋል።',copied:'ሊንኩ ተቀድቷል። ቻት ላይ ለጥፈው።',manual:'ከላይ ያለውን ሊንክ ቅዳ።',gift:'የተላከ ስጦታ አለ',forx:'ስጦታ ለ '}};
+ ['#8a5200','#e39a12','#ffe08a','#5c7a45','245,220,170','#d99a20'],
+ ['#7c0a14','#d21f2f','#ff8a8a','#3f6b46','240,180,180','#c81e32'],
+ ['#0d3b8c','#2b7de0','#a8d8ff','#3f6f7a','175,210,250','#2f7fe0'],
+ ['#a9a3b8','#e8e4f2','#ffffff','#5b7d5c','235,232,245','#cfc6ea']];
+const BG=[['#04020c',null,null],['#14050c','#c2410c','#9d174d'],['#020b14','#0e7490','#1d4ed8'],['#030d07','#15803d','#4d7c0f'],['#000000','#000000','#000000']];
+const TUNES=[[[523,659,784,880,1047,880,784,1047,1319,1175,1047,784,880,1047],.45,'sine'],[[1047,1319,1568,1319,1760,1568,1319,1175,1319,1047,1175,1319,1047],.34,'triangle'],[[659,784,880,784,988,1175,988,880,784,880,988,1319,1175,1319],.24,'triangle']];
+const OCC=[null,['Sorry',1,1,'I am truly sorry. You matter to me.','ይቅርታ አድርግልኝ። ለኔ ትልቅ ቦታ አለህ/ሽ።'],['I love you',1,3,'You make my days brighter.','ቀኖቼን ታበራለህ/ሪያለሽ።'],['Happy birthday',3,1,'May this year bring you joy.','ዘመኑ የደስታ ይሁንልህ/ሽ።'],['Thank you',2,2,'Thank you for being there.','ስለነበርክ/ሽ አመሰግናለሁ።'],['መልካም በዓል',4,2,'Wishing you a joyful holiday.','በዓሉ የደስታ ይሁንልህ/ሽ።']];
+const T={en:{occ:'Occasion (fills it in for you)',o0:'My own',o1:'Apology',o2:'Love',o3:'Birthday',o4:'Thank you',o5:'Holiday',more:'More options',tulip:'Tulip',adey:'Adey Abeba',daisy:'Daisy',c3:'Red',c4:'Blue',c5:'White',bg:'Background',b0:'Night, matches flower',b1:'Sunset',b2:'Ocean',b3:'Forest',b4:'Plain black',wrap:'Wrapping',w0:'Sheer paper',w1:'Kraft paper',w2:'Ribbon only',music:'Music',m0:'Soft',m1:'Music box',m2:'Lively',m3:'None',fx:'Effects',f0:'Butterflies',f1:'Falling petals',f2:'Light waves',f3:'Sparkles',f4:'Hearts',tap:'Tap to open',close:'Close',head:'Big word on top',to:'Their name',msg:'Your letter (optional)',from:'Your name',flower:'Flower',lav:'Lavender',rose:'Rose',sun:'Sunflower',color:'Paper and ribbon',c0:'Purple',c1:'Pink',c2:'Gold',preview:'Preview',copy:'Copy link',make:'Make yours, free',back:'Back to editing',letter:'Read letter',replay:'Replay',own:'Send your own',on:'Sound on',off:'Sound off',note:'Your words are stored inside the link, not on a server. Anyone who has the link can read them.',copied:'Link copied. Paste it in any chat.',manual:'Copy the link above.',gift:'A gift for you',forx:'A gift for '},
+am:{occ:'ምክንያት (ራሱ ይሞላልሃል)',o0:'የራሴ',o1:'ይቅርታ',o2:'ፍቅር',o3:'ልደት',o4:'ምስጋና',o5:'በዓል',more:'ተጨማሪ ምርጫዎች',tulip:'ቱሊፕ',adey:'አደይ አበባ',daisy:'ዴዚ',c3:'ቀይ',c4:'ሰማያዊ',c5:'ነጭ',bg:'ጀርባ',b0:'ምሽት (ከአበባው ጋር)',b1:'ጀምበር',b2:'ውቅያኖስ',b3:'ደን',b4:'ጥቁር ብቻ',wrap:'መጠቅለያ',w0:'ስስ ወረቀት',w1:'ክራፍት ወረቀት',w2:'ሪባን ብቻ',music:'ሙዚቃ',m0:'ለስላሳ',m1:'ሙዚቃ ሳጥን',m2:'ሞቅ ያለ',m3:'ያለ ሙዚቃ',fx:'Effects',f0:'ቢራቢሮ',f1:'የሚረግፍ ቅጠል',f2:'የብርሃን ሞገድ',f3:'ብልጭልጭ',f4:'ልብ',tap:'ለመክፈት ንካ',close:'ዝጋ',head:'ከላይ የሚታየው ቃል',to:'የሚቀበለው ሰው ስም',msg:'ደብዳቤ (ካስፈለገ)',from:'የአንተ/ቺ ስም',flower:'አበባ',lav:'ላቬንደር',rose:'ጽጌረዳ',sun:'የሱፍ አበባ',color:'መጠቅለያና ሪባን',c0:'ሐምራዊ',c1:'ሮዝ',c2:'ወርቃማ',preview:'ቅድመ እይታ',copy:'ሊንክ ቅዳ',make:'የራስህን በነፃ ሥራ',back:'ወደ ማስተካከያ',letter:'ደብዳቤ',replay:'እንደገና',own:'አንተም ላክ',on:'ድምጽ አብራ',off:'ድምጽ አጥፋ',note:'ጽሑፉ ሊንኩ ውስጥ ነው፤ ሰርቨር ላይ አይቀመጥም። ሊንኩ ያለው ሰው ያነበዋል።',copied:'ሊንኩ ተቀድቷል። ቻት ላይ ለጥፈው።',manual:'ከላይ ያለውን ሊንክ ቅዳ።',gift:'የተላከ ስጦታ አለ',forx:'ስጦታ ለ '}};
 let lang='en';try{lang=localStorage.getItem('lang')==='am'?'am':'en'}catch(e){}
-let gift={h:'Sorry',to:'',m:'',from:'',k:0,c:0};
-const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([1,o.h,o.to,o.m,o.from,o.k,o.c])))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let gift={h:'Sorry',to:'',m:'',from:'',k:0,c:0,bg:0,w:0,mu:0,fx:15};
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([2,o.h,o.to,o.m,o.from,o.k,o.c,o.bg,o.w,o.mu,o.fx])))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function dec(h){try{if(!h.startsWith('#g='))return null;const a=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.slice(3).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
- if(a[0]!==1)return null;const str=(v,n)=>String(v??'').slice(0,n),pick=v=>[0,1,2].includes(v)?v:0;
- return{h:str(a[1],24),to:str(a[2],24),m:str(a[3],300),from:str(a[4],24),k:pick(a[5]),c:pick(a[6])}}catch(e){return null}}
+ if(a[0]!==1&&a[0]!==2)return null;const str=(v,n)=>String(v??'').slice(0,n),pick=(v,n,d=0)=>Number.isInteger(v)&&v>=0&&v<n?v:d;
+ return{h:str(a[1],24),to:str(a[2],24),m:str(a[3],300),from:str(a[4],24),k:pick(a[5],6),c:pick(a[6],6),bg:pick(a[7],5),w:pick(a[8],3),mu:pick(a[9],4),fx:pick(a[10],32,15)}}catch(e){return null}}
 const got=dec(location.hash);if(got)gift=got;
 let mode=got?'gift':'demo';
 
@@ -103,12 +119,14 @@ function petal(col,hi,pointed){const s=document.createElement('canvas');s.width=
  if(pointed){x.quadraticCurveTo(6,26,24,2);x.quadraticCurveTo(42,26,24,46)}else{x.bezierCurveTo(-4,30,4,0,24,7);x.bezierCurveTo(44,0,52,30,24,46)}
  x.fill();x.strokeStyle='rgba(0,0,0,.22)';x.lineWidth=1.2;x.stroke();return s}
 function build(){order=null;seed=7;stems=[];flor=[];const p=PAL[gift.c],K=gift.k;
- sprites=K==0?[sprite(p[0],p[1]),sprite(p[1],p[2]),sprite(p[1],'#e4dcff')]
-  :K==1?[petal(p[0],p[1]),petal(p[0],p[2]),petal(p[1],p[2])]
-  :[petal('#c76a00','#ffc21c',1),petal('#e08a00','#ffe25a',1),petal('#2b1606','#8a5418')];
- const N=[62,23,15][K];
+ sprites=K==0?[sprite(p[0],p[1]),sprite(p[1],p[2]),sprite(p[1],p[2])]
+  :K==1||K==3?[petal(p[0],p[1]),petal(p[0],p[2]),petal(p[1],p[2])]
+  :K==2?[petal('#c76a00','#ffc21c',1),petal('#e08a00','#ffe25a',1),petal('#2b1606','#8a5418')]
+  :K==4?[petal('#e09a00','#ffd800'),petal('#f0b000','#ffee55'),petal('#8a4a00','#e88a00')]
+  :[petal('#c9c4dd','#ffffff',1),petal('#dcd8ee','#ffffff',1),petal('#c77d00','#ffd21c')];
+ const N=[62,23,15,21,27,24][K];
  for(let i=0;i<N;i++){const rr=Math.sqrt((i+.5)/N),th=i*2.39996,u=rr*Math.cos(th),z=rr*Math.sin(th);
-  const tx=BX+u*[390,330,320][K]+R(-12,12), ty=(K?410:330)+u*u*150+z*(K?150:90)+R(-30,40);
+  const tx=BX+u*[390,330,320,330,350,340][K]+R(-12,12), ty=(K?410:330)+u*u*150+z*(K?150:90)+R(-30,40);
   stems.push({x0:BX+u*34,y0:BY,cx:BX+u*90,cy:760,x:tx,y:ty,z:z*200,d:R(0,.8),ph:R(0,7),foot:BX-u*62+R(-8,8),fy:R(1270,1345),rx:0,rz:0})}
  const add=(s,x,y,sz,sh,rot,t0,u)=>{const ang=Math.atan2(y-600,x-BX)+R(-1,1);
   flor.push({s,ox:x-s.x,oy:y-s.y,x,y,sz,sh,rot,u,a:ang,d:R(650,1000),spin:R(1.5,3.5),t0})};
@@ -118,6 +136,10 @@ function build(){order=null;seed=7;stems=[];flor=[];const p=PAL[gift.c],K=gift.k
      add(s,fx,fy,R(12,19)*(.72+share*.28),R()<.05?2:R()<.55?1:0,null,1.3+share*.9+R(0,1.3),t)}}}
   else if(K==1){for(let j=0;j<34;j++){const f=j/33,a=j*2.39996+R(-.2,.2),rad=60*Math.pow(1-f,.8),sz=70*(1-f*.62);
      add(s,s.x+Math.cos(a)*rad*.62,s.y+Math.sin(a)*rad*.5,sz,f<.35?0:f<.7?1:2,a+Math.PI/2,1.4+f*1.2+R(0,.8),1)}}
+  else if(K==3){[-.55,.55,-.28,.28,0].forEach((a,j)=>{const sz=j<2?84:96;add(s,s.x+Math.sin(a)*34,s.y-Math.cos(a)*34,sz,j<2?0:j<4?1:2,a,1.4+j*.25+R(0,.7),1)})}
+  else if(K==4||K==5){const n=K==4?8:15,rad=K==4?33:36,sz=K==4?58:48,turn=R(0,1);
+    for(let j=0;j<n;j++){const a=(j/n+turn)*6.283;add(s,s.x+Math.cos(a)*rad,s.y+Math.sin(a)*rad*.9,sz,j%2,a+Math.PI/2,1.4+R(0,1),1)}
+    for(let j=0;j<12;j++){const a=j*2.39996,q=Math.sqrt(j/12)*13;add(s,s.x+Math.cos(a)*q,s.y+Math.sin(a)*q,17,2,a,2.5+R(0,.6),1)}}
   else{for(let ring=0;ring<2;ring++)for(let j=0;j<18;j++){const a=(j+ring*.5)/18*6.283,rad=50-ring*8;
      add(s,s.x+Math.cos(a)*rad,s.y+Math.sin(a)*rad*.9,62-ring*10,ring,a+Math.PI/2,1.4+ring*.5+R(0,.8),1)}
     for(let j=0;j<60;j++){const a=j*2.39996,rad=Math.sqrt(j/60)*33;add(s,s.x+Math.cos(a)*rad,s.y+Math.sin(a)*rad*.9,15,2,a,2.4+R(0,.8),1)}}})}
@@ -132,7 +154,7 @@ addEventListener('resize',size);
 
 function sparkle(x,y,r,a){g.globalAlpha=a;g.fillStyle='#fff';g.beginPath();
  g.moveTo(x,y-r);g.quadraticCurveTo(x,y,x+r,y);g.quadraticCurveTo(x,y,x,y+r);g.quadraticCurveTo(x,y,x-r,y);g.quadraticCurveTo(x,y,x,y-r);g.fill();g.globalAlpha=1}
-function sheet(pts,k,dx,dy,alpha){if(k<=0)return;const e=ease(k),rgb=PAL[gift.c][4];
+function sheet(pts,k,dx,dy,alpha){if(k<=0||gift.w==2)return;const e=ease(k),rgb=gift.w?'188,146,96':PAL[gift.c][4];if(gift.w)alpha=Math.min(.75,alpha*2.4);
  g.save();g.translate(BX+dx*(1-e),BY+dy*(1-e));g.rotate((1-e)*(dx>0?.9:-.9));g.scale(.35+.65*e,.35+.65*e);g.translate(-BX,-BY);
  const gr=g.createLinearGradient(150,500,850,1100);gr.addColorStop(0,`rgba(${rgb},${alpha*e*1.5})`);gr.addColorStop(.5,`rgba(${rgb},${alpha*e*.55})`);gr.addColorStop(1,`rgba(${rgb},${alpha*e})`);
  g.fillStyle=gr;g.strokeStyle=`rgba(${rgb},${.55*e})`;g.lineWidth=2.5;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);g.lineTo(pts[1][0],pts[1][1]);
@@ -144,14 +166,14 @@ function sheet(pts,k,dx,dy,alpha){if(k<=0)return;const e=ease(k),rgb=PAL[gift.c]
 let start=performance.now(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function frame(now){
  const t=still?20:Math.max(0,(now-start)/1000),time=still?0:now/1000,p=PAL[gift.c];
- g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#04020c';g.fillRect(0,0,W,H);
+ g.setTransform(dpr,0,0,dpr,0,0);const B=BG[gift.bg],c1=B[1]||p[0],c2=B[2]||p[1],F=gift.fx;g.fillStyle=B[0];g.fillRect(0,0,W,H);
  const neb=ease((t-2.5)/3);
- for(const [x,y,r,c] of [[.2,.28,.8,p[0]],[.85,.45,.7,p[1]],[.5,.7,.9,p[0]]]){
+ for(const [x,y,r,c] of [[.2,.28,.8,c1],[.85,.45,.7,c2],[.5,.7,.9,c1]]){
   const gr=g.createRadialGradient(x*W,y*H,0,x*W,y*H,r*Math.max(W,H*.6));gr.addColorStop(0,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=.24*neb;g.fillStyle=gr;g.fillRect(0,0,W,H)}
  g.save();g.globalCompositeOperation='lighter';
- for(let i=0;i<4;i++){g.strokeStyle=p[i%2];g.globalAlpha=.035*neb;for(const lw of [90,55,25]){g.lineWidth=lw;g.beginPath();g.moveTo(-50,H*(.12+i*.14));g.bezierCurveTo(W*.3,H*(.02+i*.1)+Math.sin(time*.3+i)*40,W*.6,H*(.4+i*.08)+Math.cos(time*.25+i)*50,W+50,H*(.1+i*.15));g.stroke()}}
+ for(let i=0;i<(F&4?4:0);i++){g.strokeStyle=i%2?c2:c1;g.globalAlpha=.035*neb;for(const lw of [90,55,25]){g.lineWidth=lw;g.beginPath();g.moveTo(-50,H*(.12+i*.14));g.bezierCurveTo(W*.3,H*(.02+i*.1)+Math.sin(time*.3+i)*40,W*.6,H*(.4+i*.08)+Math.cos(time*.25+i)*50,W+50,H*(.1+i*.15));g.stroke()}}
  g.restore();
- for(const s of tw){g.globalAlpha=neb*(.25+.55*Math.abs(Math.sin(time*.8+s.ph)));g.fillStyle='#fff';g.fillRect(s.x*W,s.y*H,s.r,s.r)}
+ for(const s of F&8?tw:[]){g.globalAlpha=neb*(.25+.55*Math.abs(Math.sin(time*.8+s.ph)));g.fillStyle='#fff';g.fillRect(s.x*W,s.y*H,s.r,s.r)}
  g.globalAlpha=1;g.setTransform(dpr*S,0,0,dpr*S,dpr*OX,dpr*OY);
  const sway=s=>Math.sin(time*1.1+s.x*.006)*6*clamp((t-4)/2);
  if(!drag)yaw+=((still?0:Math.sin(time*.45)*.22*clamp((t-6)/3))-yaw)*.03;
@@ -193,13 +215,15 @@ function frame(now){
  }
  // opening star + twinkles
  if(t<1.6)sparkle(BX,1000,70*Math.sin(Math.PI*clamp(t/1.6)),.9);
- if(t>4)for(let i=0;i<16;i++){const f=flor[(i*397+Math.floor(time*.6+i*.37)*131)%flor.length],a=Math.max(0,Math.sin(Math.PI*((time*.6+i*.37)%1)));sparkle(f.x,f.y,6+a*16,a)}
+ if(t>4&&F&8)for(let i=0;i<16;i++){const f=flor[(i*397+Math.floor(time*.6+i*.37)*131)%flor.length],a=Math.max(0,Math.sin(Math.PI*((time*.6+i*.37)%1)));sparkle(f.x,f.y,6+a*16,a)}
 if(t>6){const a=clamp((t-6)/2);
-  for(let i=0;i<14;i++){const v=(time*(.04+i%4*.012)+i*.137)%1,x=(i*173)%900+50+Math.sin(time+i)*40,y=150+v*1250;g.globalAlpha=a*.6*Math.sin(Math.PI*v);g.drawImage(sprites[i%2],x,y,18,18)}
-  for(let i=0;i<3;i++){const q=time*.35+i*2.1,x=BX+Math.sin(q*(1+i*.17))*380,y=420+i*130+Math.sin(q*2.3)*110,flap=.25+.75*Math.abs(Math.sin(time*11+i));
+  for(let i=0;i<(F&2?14:0);i++){const v=(time*(.04+i%4*.012)+i*.137)%1,x=(i*173)%900+50+Math.sin(time+i)*40,y=150+v*1250;g.globalAlpha=a*.6*Math.sin(Math.PI*v);g.drawImage(sprites[i%2],x,y,18,18)}
+  for(let i=0;i<(F&1?3:0);i++){const q=time*.35+i*2.1,x=BX+Math.sin(q*(1+i*.17))*380,y=420+i*130+Math.sin(q*2.3)*110,flap=.25+.75*Math.abs(Math.sin(time*11+i));
    g.save();g.translate(x,y);g.rotate(Math.cos(q)*.4);g.scale(flap,1);g.globalAlpha=a*.95;g.fillStyle=['#ffd6f2','#bfe3ff','#ffe9a8'][i];
    for(const d of [-1,1]){g.beginPath();g.ellipse(d*17,-8,18,13,d*-.6,0,7);g.ellipse(d*11,11,11,9,d*.6,0,7);g.fill()}
    g.fillStyle='#2a1c63';g.fillRect(-2,-15,4,30);g.restore()}
+  g.fillStyle='#ff6f9f';for(let i=0;i<(F&16?12:0);i++){const v=(time*(.05+i%3*.015)+i*.211)%1,x=(i*227)%900+50+Math.sin(time*1.3+i)*30,y=1300-v*1200,r=10+i%3*5;
+   g.globalAlpha=a*.8*Math.sin(Math.PI*v);g.beginPath();g.moveTo(x,y+r);g.bezierCurveTo(x-r*2,y-r*.4,x-r*.6,y-r*1.6,x,y-r*.5);g.bezierCurveTo(x+r*.6,y-r*1.6,x+r*2,y-r*.4,x,y+r);g.fill()}
   g.globalAlpha=1}
  burst=burst.filter(b=>b.life>0);
  for(const b of burst){b.x+=b.vx;b.y+=b.vy;b.vy+=.12;b.life-=.012;g.globalAlpha=clamp(b.life);g.drawImage(sprites[b.sh],b.x,b.y,22,22)}
@@ -208,8 +232,8 @@ if(t>6){const a=clamp((t-6)/2);
  requestAnimationFrame(frame)}
 
 let ac=null,on=false;
-function note(f,d,v=.07){if(!on||!ac)return;const o=ac.createOscillator(),a=ac.createGain(),s=ac.currentTime+d;o.frequency.value=f;a.gain.setValueAtTime(0,s);a.gain.linearRampToValueAtTime(v,s+.03);a.gain.exponentialRampToValueAtTime(.0001,s+1.8);o.connect(a).connect(ac.destination);o.start(s);o.stop(s+2)}
-function tune(){[523,659,784,880,1047,880,784,1047,1319,1175,1047,784,880,1047].forEach((f,i)=>note(f,.5+i*.45))}
+function note(f,d,v=.07,type='sine'){if(!on||!ac)return;const o=ac.createOscillator(),a=ac.createGain(),s=ac.currentTime+d;o.type=type;o.frequency.value=f;a.gain.setValueAtTime(0,s);a.gain.linearRampToValueAtTime(v,s+.03);a.gain.exponentialRampToValueAtTime(.0001,s+1.8);o.connect(a).connect(ac.destination);o.start(s);o.stop(s+2)}
+function tune(){const u=TUNES[gift.mu];if(!u)return;u[0].forEach((f,i)=>note(f,.5+i*u[1],u[2]=='sine'?.07:.045,u[2]))}
 const t_=k=>T[lang][k];
 function ui(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t_(e.dataset.t));
  $('lang').textContent=lang==='en'?'አማርኛ':'English';$('snd').textContent=t_(on?'off':'on');
@@ -231,11 +255,12 @@ cv.onpointerdown=e=>{drag={x:e.clientX,yaw,moved:false};cv.setPointerCapture(e.p
 cv.onpointermove=e=>{if(!drag)return;const d=e.clientX-drag.x;if(Math.abs(d)>8)drag.moved=true;yaw=Math.max(-.9,Math.min(.9,drag.yaw+d*.006))};
 cv.onpointerup=e=>{if(drag&&!drag.moved)pop(e);drag=null};cv.onpointercancel=()=>drag=null;
 const link=()=>location.origin+location.pathname+'#g='+enc(gift);
-function read(){gift={h:$('hd').value.trim(),to:$('to').value.trim(),m:$('m').value.trim(),from:$('from').value.trim(),k:+$('k').value,c:+$('col').value}}
-function fill(){$('hd').value=gift.h;$('to').value=gift.to;$('m').value=gift.m;$('from').value=gift.from;$('k').value=gift.k;$('col').value=gift.c}
+function read(){let fx=0;document.querySelectorAll('[data-fx]').forEach(e=>{if(e.checked)fx|=+e.dataset.fx});
+ gift={h:$('hd').value.trim(),to:$('to').value.trim(),m:$('m').value.trim(),from:$('from').value.trim(),k:+$('k').value,c:+$('col').value,bg:+$('bg').value,w:+$('w').value,mu:+$('mu').value,fx}}
+function fill(){for(const [i,v] of [['hd','h'],['to','to'],['m','m'],['from','from'],['k','k'],['col','c'],['bg','bg'],['w','w'],['mu','mu']])$(i).value=gift[v];document.querySelectorAll('[data-fx]').forEach(e=>e.checked=!!(gift.fx&+e.dataset.fx))}
 function links(){const u=encodeURIComponent(link()),x=encodeURIComponent(t_('gift')+' 💐');$('tg').href=`https://t.me/share/url?url=${u}&text=${x}`;$('wa').href=`https://wa.me/?text=${x}%20${u}`;$('url').value=link()}
 let pending;
-$('f').oninput=e=>{if(e.target.id==='url')return;read();links();$('out').textContent='';$('url').hidden=true;clearTimeout(pending);pending=setTimeout(show,500)};
+$('f').oninput=e=>{if(e.target.id==='url')return;const o=e.target.id==='oc'&&OCC[+$('oc').value];if(o){$('hd').value=o[0];$('k').value=o[1];$('col').value=o[2];$('m').value=o[lang==='en'?3:4]}read();links();$('out').textContent='';$('url').hidden=true;clearTimeout(pending);pending=setTimeout(show,500)};
 $('make').onclick=$('back').onclick=()=>{mode='edit';$('letter').hidden=true;fill();links();ui()};
 $('prev').onclick=()=>{read();mode='preview';ui();show()};
 $('f').onsubmit=async e=>{e.preventDefault();read();links();$('url').hidden=false;try{await navigator.clipboard.writeText(link());$('out').textContent=t_('copied')}catch(x){$('url').select();$('out').textContent=t_('manual')}};
