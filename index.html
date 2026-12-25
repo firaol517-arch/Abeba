@@ -49,6 +49,7 @@ summary{cursor:pointer;padding:.4rem 0}.opts{display:grid;gap:10px;padding-top:8
 fieldset{border:1px solid var(--line);border-radius:10px;display:flex;flex-wrap:wrap;gap:6px 14px;margin:0}
 .ck{display:flex;align-items:center;gap:6px}.ck input{width:auto}
 form .row{position:sticky;bottom:-17px;background:var(--panel);padding-block:8px}
+#top{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #yt{position:absolute;left:50%;transform:translateX(-50%);width:240px;height:200px;bottom:calc(env(safe-area-inset-bottom,0px) + 112px)}
 #yt iframe{width:100%;height:100%;border:0;border-radius:12px}
@@ -57,6 +58,7 @@ body.player #letter{top:36%;max-height:36%}
 </style>
 <canvas id="c" aria-label="Animated flower bouquet"></canvas>
 <canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="top" aria-hidden="true"></canvas>
 <div id="yt" hidden></div>
 <header id="h" class="wait"><h1 id="title"></h1><p id="msg"></p></header>
 <div id="intro" hidden><p id="hello"></p>
@@ -100,10 +102,14 @@ const B3=(()=>{
 const cv3=document.getElementById('gl'),gl=cv3.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false});
 if(!gl)return null;
 const VS=`attribute vec3 p,n,col;attribute vec2 m; // m: birth, kind
-uniform float t,yaw,pitch,scale,dist,ty,dpr,flap;uniform vec2 res,cen;uniform vec3 bpos;varying vec3 vc;varying float va;
+uniform float t,yaw,pitch,scale,dist,ty,dpr,time,spark;uniform vec2 res,cen;varying vec3 vc;varying float va;
 float h(float x){return fract(sin(x*91.3458)*47453.5453);}
 void main(){vec3 q=p,nn=n;float k=clamp((t-m.x)/1.5,0.,1.),e=1.-pow(1.-k,3.),size=.02;
- if(m.y>.5&&m.y<1.5){float s=sign(q.x);float a=flap*s;q=vec3(q.x*cos(a),q.y,q.z+abs(q.x)*sin(flap));q=q*.9+bpos;e=1.;size=.017;}
+ if(m.y>.5&&m.y<1.5){float i=n.x,s=sign(q.x),a=(.25+.85*abs(sin(time*7.+i*2.)))*s;q=vec3(q.x*cos(a),q.y,q.z+abs(q.x)*sin(abs(a)));float w=time*(.55-i*.09)+i*2.3,intro=i<.5?1.-smoothstep(0.,2.5,t):0.;
+  q=q*(.95-i*.17)+vec3(cos(w)*(1.05+i*.12)-intro*1.6,.95-i*.75+sin(w*1.7)*.28-intro*.9,sin(w)*.9+.3);nn=vec3(-.4,.6,.7);e=clamp(t-i*3.,0.,1.);size=.017;}
+ else if(m.y>1.5){float sd=n.x,v=fract(time*(.05+n.y*.05)+n.z),up=step(2.5,m.y),a=time*(1.+n.y*2.)+sd*6.;
+  if(up<.5)q.xy=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xy;q.x*=up>.5?1.:cos(a*.7);
+  q+=vec3((sd-.5)*3.+sin(time*.8+sd*9.)*.2,up>.5?-1.7+v*3.6:2.-v*3.8,(n.y-.5)*2.);nn=vec3(-.4,.6,.7);e=clamp((t-5.)*.5,0.,1.)*smoothstep(0.,.1,v)*(1.-smoothstep(.85,1.,v));size=.014*e;}
  else{float id=dot(p,vec3(12.9,78.2,37.7));vec3 from=vec3(h(id)-.5,h(id+1.)-.5,h(id+2.)-.5)*3.+vec3(0.,-.4,0.);
   float sw=(1.-e)*4.;q=mix(from,p,e);q.xz=mat2(cos(sw),-sin(sw),sin(sw),cos(sw))*q.xz;}
  float cy=cos(yaw),sy=sin(yaw),cp=cos(pitch),sp=sin(pitch);
@@ -112,15 +118,15 @@ void main(){vec3 q=p,nn=n;float k=clamp((t-m.x)/1.5,0.,1.),e=1.-pow(1.-k,3.),siz
  float f=dist/max(dist-q.z,.3);vec2 sc=cen+q.xy*f*scale*vec2(1.,-1.);
  gl_Position=vec4(sc.x/res.x*2.-1.,1.-sc.y/res.y*2.,-q.z/6.,1.);
  gl_PointSize=max(1.,size*scale*f*dpr*(.5+.5*e));
- if(k<=0.&&m.y<.5){gl_Position=vec4(2.,2.,2.,1.);}
+ if((k<=0.&&m.y<.5)||(m.y>.5&&e<=0.)){gl_Position=vec4(2.,2.,2.,1.);}
  float lit=.62+.5*abs(dot(normalize(nn+.0001),normalize(vec3(-.4,.6,.7))));
- vc=col*lit;if(h(dot(p,vec3(5.1,9.7,3.3)))>.992&&sin(t*3.+p.x*40.)>.7)vc+=.45;va=e;}`;
+ vc=col*lit;if(h(dot(p,vec3(5.1,9.7,3.3)))>.992&&sin(t*3.+p.x*40.)>.7)vc+=.45*spark;va=e;}`;
 const FS=`precision mediump float;varying vec3 vc;varying float va;
 void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d);if(r>.3)discard;gl_FragColor=vec4(vc*(1.08-r*.9),1.);}`;
 const prog=gl.createProgram();
 for(const [ty,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));return null}gl.attachShader(prog,s)}
 gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return null;gl.useProgram(prog);
-const U={};for(const u of ['t','yaw','pitch','scale','dist','ty','dpr','flap','res','cen','bpos'])U[u]=gl.getUniformLocation(prog,u);
+const U={};for(const u of ['t','yaw','pitch','scale','dist','ty','dpr','time','spark','res','cen'])U[u]=gl.getUniformLocation(prog,u);
 const buf=gl.createBuffer();let count=0,built=null;
 
 let sd=11;const R=(a=0,b=1)=>{sd=(sd*16807)%2147483647;return a+(b-a)*(sd/2147483647)};
@@ -131,15 +137,20 @@ const mix=(a,b,k)=>{k=k<0?0:k>1?1:k;return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 const PAPER=['#9a86d6','#dc8da6','#c9a062','#b8434f','#6f9ed1','#e4dde6'];
 
-function make(colour){sd=11;const D=[];
+function make(colour,kind,wrap,name,heart){sd=11;const D=[];
  const pt=(p,n,c,birth,kind=0)=>D.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],birth,kind);
  const C=[0,.55,0],frame=a=>{const e1=norm(cross(Math.abs(a[1])>.9?[1,0,0]:[0,1,0],a));return[e1,cross(a,e1)]};
  // dome directions
  const dir=(i,n,spread)=>{const y=1-(i+.5)/n*spread,r=Math.sqrt(1-y*y),a=i*2.39996+.6;return norm([Math.cos(a)*r,y,Math.sin(a)*r])};
- const lilyDirs=[];for(let i=0;i<9;i++)lilyDirs.push(dir(i,9,.95));
+ const lilyDirs=[];if(kind==6)for(let i=0;i<9;i++)lilyDirs.push(dir(i,9,.95));
  const place=(d,rad)=>[C[0]+d[0]*rad*1.05,C[1]+d[1]*rad*.78,C[2]+d[2]*rad*1.05];
  // lilies
  const petalDeep=hex('#8e0f45'),petalPink=hex('#e0517f'),petalPale=hex('#fbe3e8'),throat=hex('#c9c45a'),spot=hex('#5c0a2c');
+ const PAL3=[['#4a35b0','#c3b4ff'],['#9c1c58','#ffb3d0'],['#a05c00','#ffe58a'],['#85091a','#ff7b80'],['#12459c','#a8d4ff'],['#b7b1c8','#ffffff']][colour];
+ const tie=[0,-1.02,0];
+ const stem=(top,birth,w=1)=>{const a=add(tie,[top[0]*.12,0,top[2]*.12]),m=[top[0]*.3,(top[1]-1.02)*.45,top[2]*.3],g1=hex('#2f5a32'),g2=hex('#6d9a55');
+  for(let i=0;i<110;i++){const s=i/109,q=[0,1,2].map(c=>(1-s)*(1-s)*a[c]+2*(1-s)*s*m[c]+s*s*top[c]);for(let j=0;j<3*w;j++){const an=R(0,7);pt(add(q,[Math.cos(an)*.011,0,Math.sin(an)*.011]),[Math.cos(an),0,Math.sin(an)],mix(g1,g2,s),birth+s*1.2)}}
+  for(let i=0;i<60;i++){const s=i/59;pt([a[0]*(1-s)+top[0]*.22*s*-1,-1.02-s*.55,a[2]*(1-s)+top[2]*.22*s*-1],[0,0,1],g1,birth)}};
  lilyDirs.forEach((axis,li)=>{const [e1,e2]=frame(axis),o=place(axis,.82),spin=R(0,6),birth=3+li*.13;
   const loc=(a,r,h)=>add(add(add(o,e1,Math.cos(a)*r),e2,Math.sin(a)*r),axis,h);
   for(let k=0;k<6;k++){const ang=spin+k*Math.PI/3,len=k%2?.44:.5,wid=k%2?.1:.14;
@@ -153,9 +164,9 @@ function make(colour){sd=11;const D=[];
    for(let i=0;i<26;i++){const s=i/25;pt(loc(ang,reach*s*s,hh*s),axis,hex('#e6e6b0'),birth+.7)}
    const tip=loc(ang,reach,hh);for(let i=0;i<34;i++)pt(add(tip,[R(-1,1)*.022,R(-1,1)*.012,R(-1,1)*.022]),norm([R(-1,1),1,R(-1,1)]),k==6?hex('#7a9a3a'):mix(hex('#8a2f08'),hex('#e8791c'),R()),birth+.8)}});
  // roses between lilies
- const roseCols=[['#7d2f3e','#d8808a'],['#a98256','#f3e1bd'],['#8f4250','#e6a9ae']];let ri=0;
- for(let i=0;i<34&&ri<19;i++){const axis=dir(i,34,1.25);if(lilyDirs.some(l=>l[0]*axis[0]+l[1]*axis[1]+l[2]*axis[2]>.95))continue;
-  const [e1,e2]=frame(axis),o=place(axis,.76),col=roseCols[ri%3],deep=hex(col[0]),light=hex(col[1]),birth=2.6+ri*.07,size=R(.19,.23);ri++;
+ const roseCols=kind==1?[PAL3,[PAL3[0],PAL3[1]]]:[['#7d2f3e','#d8808a'],['#a98256','#f3e1bd'],['#8f4250','#e6a9ae']];let ri=0;
+ for(let i=0;i<34&&ri<(kind==6?19:kind==1?24:0);i++){const axis=dir(i,34,kind==1?1.05:1.25);if(lilyDirs.some(l=>l[0]*axis[0]+l[1]*axis[1]+l[2]*axis[2]>.95))continue;
+  const [e1,e2]=frame(axis),o=place(axis,kind==1?.9:.76),col=roseCols[ri%roseCols.length],deep=hex(col[0]),light=hex(col[1]),birth=2.6+ri*.07,size=kind==1?R(.21,.25):R(.19,.23);ri++;if(kind==1)stem(o,.6+ri*.04);
   for(let k=0;k<15;k++){const q=k/14,ang=k*2.39996,span=1.35-.5*q+.6,reach=size*(.35+.75*q);
    const nu=Math.round(8+q*16),ns=9;
    for(let a=0;a<ns;a++)for(let b=0;b<nu;b++){const s=.2+.8*(a+R(0,.9))/ns,u=(b+R(0,.9))/nu*2-1,an=ang+u*span,
@@ -163,20 +174,45 @@ function make(colour){sd=11;const D=[];
      hh=reach*s*edge*Math.cos(lean)+.07*(1-q)+(s>.8?-(s-.8)*.12*q:0);
     const p=add(add(add(o,e1,Math.cos(an)*rad),e2,Math.sin(an)*rad),axis,hh),out=add(add([0,0,0],e1,Math.cos(an)),e2,Math.sin(an));
     pt(p,norm(add(out,axis,1-q)),mix(deep,light,(s-.45)*1.7+.12*Math.sin(k*2.1)),birth+q*.5)}}}
+ const head=(axis,rad)=>{const o=place(axis,rad);return[o,...frame(axis)]};
+ const around=(o,e1,e2,axis,a,r,h)=>add(add(add(o,e1,Math.cos(a)*r),e2,Math.sin(a)*r),axis,h);
+ // a curved petal; lean(s) is height, len reach, wid half width
+ const petal=(o,e1,e2,axis,ang,r0,len,wid,lift,curl,c1,c2,birth,ns,nu,sharp)=>{const side=norm(add(add([0,0,0],e1,-Math.sin(ang)),e2,Math.cos(ang)));
+  for(let i=0;i<ns;i++)for(let j=0;j<nu;j++){const s=(i+R(0,.9))/ns,u=(j+R(0,.9))/nu*2-1,w=wid*Math.pow(Math.sin(Math.PI*Math.min(.98,s*.9+.06)),sharp),
+   p=add(around(o,e1,e2,axis,ang,r0+len*s,lift*s+curl*s*s+.25*wid*u*u),side,u*w);pt(p,norm(add(axis,[Math.cos(ang),0,Math.sin(ang)],-curl*3*s)),mix(c1,c2,s*1.15-.05-Math.abs(u)*.1+(Math.abs(u)<.12?-.12:0)),birth+s*.4)}};
+ const disc=(o,e1,e2,axis,r,h,c1,c2,n,birth)=>{for(let i=0;i<n;i++){const q=Math.sqrt((i+.5)/n),a=i*2.39996;pt(around(o,e1,e2,axis,a,r*q,h*(1-q*q)),axis,mix(c1,c2,q+R(-.25,.25)),birth)}};
+ if(kind==0){const deep=hex(PAL3[0]),light=hex(PAL3[1]);
+  for(let i=0;i<46;i++){const axis=dir(i,46,.62),top=[axis[0]*1.2+R(-.05,.05),.5+axis[1]*1.12+R(-.16,.16),axis[2]*.95],birth=.8+R(0,.8);stem(top,birth);
+   const low=add(tie,add(top,tie,-1),.62),d=norm(add(top,low,-1)),[e1,e2]=frame(d);
+   for(let k=0;k<20;k++){const s=k/19,c=add(low,add(top,low,-1),s),r=.012+.032*Math.sin(Math.PI*(1-s*.75));
+    for(let f=0;f<5;f++){const a=f*1.2566+k*.7,fc=around(c,e1,e2,d,a,r,R(-.015,.015)),col=mix(deep,light,R(0,.75)+(f%3?0:.2)),sz=.024*(1-s*.4);
+     for(let q=0;q<15;q++)pt(add(fc,[R(-1,1)*sz,R(-1,1)*sz*1.3,R(-1,1)*sz]),norm([R(-1,1),.6,R(-1,1)]),mix(col,[1,1,1],q<2?.35:0),2.2+s+R(0,.6))}}}}
+ if(kind==2)for(let i=0;i<13;i++){const axis=dir(i,13,.9),[o,e1,e2]=head(axis,.93),birth=2.6+i*.09;stem(o,.6+i*.05,2);
+  for(let k=0;k<2;k++)for(let j=0;j<19;j++)petal(o,e1,e2,axis,(j+k*.5)/19*6.2832,.11-k*.015,.21-k*.03,.047,.02+k*.05,.03,hex('#d97a00'),hex(k?'#ffe34d':'#ffc814'),birth+k*.15,26,11,.9);
+  disc(o,e1,e2,axis,.125,.06,hex('#1d0d03'),hex('#8a5215'),750,birth+.5)}
+ if(kind==3)for(let i=0;i<24;i++){const axis=dir(i,24,.95),[o,e1,e2]=head(axis,.9),birth=2.4+i*.06,deep=hex(PAL3[0]),light=hex(PAL3[1]);stem(o,.6+i*.04,2);
+  for(let j=0;j<6;j++){const ang=j*1.0472,inner=j%2;
+   for(let a=0;a<34;a++)for(let b=0;b<20;b++){const s=(a+R(0,.9))/34,u=(b+R(0,.9))/20*2-1,an=ang+u*.72*Math.sin(Math.PI*Math.min(.96,s*.75+.2)),
+     r=(inner?.9:1)*(.018+.11*Math.sin(Math.PI*Math.min(1,s*.72+.03))),h=s*(inner?.27:.25)*(1-.1*u*u)-.06;
+    pt(around(o,e1,e2,axis,an,r,h),norm(around([0,0,0],e1,e2,axis,an,1,.2)),mix(deep,light,s*.85+(Math.abs(u)>.75?.2:0)-.1),birth+s*.4)}}}
+ if(kind==4||kind==5){const adey=kind==4,n=adey?34:30;
+  for(let i=0;i<n;i++){const axis=dir(i,n,1.05),[o,e1,e2]=head(axis,.92+R(-.05,.05)),birth=2.4+i*.05,turn=R(0,6),np=adey?8:21;stem(o,.6+i*.03);
+   for(let j=0;j<np;j++)petal(o,e1,e2,axis,turn+j/np*6.2832,.035,adey?.15:.14,adey?.053:.022,.015+(j%2)*.012,adey?.02:-.02,hex(adey?'#f2a300':'#cfcbe0'),hex(adey?'#ffe61f':'#ffffff'),birth,adey?26:22,adey?14:7,adey?.8:.6);
+   disc(o,e1,e2,axis,adey?.045:.056,.035,hex(adey?'#8a4a00':'#e59a00'),hex(adey?'#ffb000':'#ffe24a'),220,birth+.4)}}
  // leaves filling the gaps
- for(let i=0;i<120;i++){const axis=dir(i,120,1.35),[e1,e2]=frame(axis),o=place(axis,R(.55,.74)),ang=R(0,6),len=R(.18,.3),
+ for(let i=0;i<(kind==0?36:120);i++){const axis=dir(i,kind==0?36:120,1.35),[e1,e2]=frame(axis),o=place(axis,kind==0?R(.3,.5):R(.55,.74)),ang=R(0,6),len=R(.18,.3),
    d=norm(add(add(add([0,0,0],e1,Math.cos(ang)),e2,Math.sin(ang)),axis,.3)),side=norm(cross(axis,d)),g=mix(hex('#10301c'),hex('#3c6a34'),R());
   for(let a=0;a<16;a++)for(let b=0;b<7;b++){const s=a/15,u=b/6*2-1;pt(add(add(o,d,s*len),side,u*.065*Math.sin(Math.PI*s)),axis,Math.abs(u)<.1?mix(g,[1,1,.7],.2):g,2.3+R(0,.8))}}
  // paper wrap, two layers with folded corners
- const base=hex(PAPER[colour]),dark=mix(base,[0,0,0],.38),pale=mix(base,[1,1,1],.6);
- for(const [layer,corners,turn,gap] of [[0,5,.2,0],[1,6,.75,.07]]){const na=330-layer*30,ns=100;
+ const base=hex(wrap==1?'#b98f5e':PAPER[colour]),dark=mix(base,[0,0,0],.38),pale=mix(base,[1,1,1],.6);
+ for(const [layer,corners,turn,gap] of wrap==2?[]:[[0,5,.2,0],[1,6,.75,.07]]){const na=330-layer*30,ns=100;
   for(let i=0;i<na;i++)for(let j=0;j<=ns;j++){const a=(i+R(0,.6))/na*6.2832,s=j/ns;
    const wedge=Math.abs((a/6.2832*corners+turn)%1*2-1),top=.5+.34*Math.pow(wedge,1.6)-layer*.08;
    const at=(a,s)=>{const y=-1.02+(top+1.02)*s,fold=Math.sin(a*corners*3+layer)*.5+Math.sin(a*corners*5+2),
       r=(.17+.93*Math.pow(s,.92)+gap*Math.sin(s*3))*(1+.045*fold*s);return[Math.sin(a)*r,y,Math.cos(a)*r]};
    const p=at(a,s),n=norm(cross(add(at(a+.03,s),p,-1),add(at(a,s+.03),p,-1)));
    let c=mix(dark,base,.45+.4*s+.25*Math.sin(a*corners*3+layer));if(s>.965)c=pale;pt(p,n,c,.7+s*1.7+layer*.25)}}
- for(let i=0;i<150;i++)for(let j=0;j<=28;j++){const a=i/150*6.2832,s=j/28,r=(.17+.36*s)*(1+.09*Math.sin(a*11)*s);
+ for(let i=0;i<(wrap==2?0:150);i++)for(let j=0;j<=28;j++){const a=i/150*6.2832,s=j/28,r=(.17+.36*s)*(1+.09*Math.sin(a*11)*s);
   pt([Math.sin(a)*r,-1.02-s*.48,Math.cos(a)*r],[Math.sin(a),.2,Math.cos(a)],mix(dark,base,.5+.4*Math.sin(a*11)),.7+s*.5)}
  // ribbon and bow
  const ivory=hex('#f1e6d4');
@@ -185,32 +221,43 @@ function make(colour){sd=11;const D=[];
   pt([sx*L*.4,-1.02+Math.sin(s)*.12*L+w*.8,.23+w*.3+Math.sin(s)*.04],[sx*Math.sin(s)*.3,Math.cos(s)*.5,1],mix(ivory,[.7,.62,.52],Math.cos(s)*.4),2.4)}
  for(const sx of [-1,1])for(let i=0;i<90;i++)for(let j=0;j<12;j++){const s=i/89,w=(j/11-.5)*(.09+.03*s);
   pt([sx*(.04+.3*s)+w,-1.06-s*(sx>0?.55:.46),.24+.3*s+Math.sin(s*6)*.03],[0,Math.sin(s*6)*.4,1],mix(ivory,[.75,.68,.58],.5+.5*Math.sin(s*9)),2.6+s*.3)}
+ if(name){const c=document.createElement('canvas');c.width=180;c.height=62;const x=c.getContext('2d');x.fillStyle='#f7f2ff';x.beginPath();x.roundRect(0,0,180,62,10);x.fill();
+  x.fillStyle='#24154f';x.font="600 42px 'Noto Serif Ethiopic',Nyala,serif";x.textAlign='center';x.textBaseline='middle';x.fillText(name,90,33,164);const d=x.getImageData(0,0,180,62).data;
+  for(let j=0;j<62;j++)for(let i=0;i<180;i++){const o=(j*180+i)*4;if(d[o+3]<128)continue;const px=(i-90)*.0044,py=-(j-31)*.0044,k=1/1.02;
+   pt([.42+px*.98+py*.14,-1.3-px*.14+py*.98,.56],[-.4,.6,.7],[d[o]/255*k,d[o+1]/255*k,d[o+2]/255*k],3.4)}
+  for(let i=0;i<60;i++){const s=i/59;pt([.04+.3*s,-1.03-s*.15,.22+.32*s],[0,0,1],ivory,3)}}
  const main=D.length/11;
- // butterfly
- for(const sx of [-1,1])for(const [cx,cy,rx,ry,rot] of [[.11,.06,.12,.085,.55],[.075,-.065,.075,.058,-.6]])
-  for(let i=0;i<420;i++){const r=Math.sqrt((i+.5)/420),a=i*2.39996,x=Math.cos(a)*r*rx,y=Math.sin(a)*r*ry;
-   const px=cx+x*Math.cos(rot)-y*Math.sin(rot),py=cy+x*Math.sin(rot)+y*Math.cos(rot);
-   pt([sx*px,py,0],[0,0,1],r>.82?(i%5?hex('#07102e'):hex('#e8f4ff')):mix(hex('#8fe0ff'),hex('#1745d8'),r*1.1),0,1)}
- for(let i=0;i<60;i++)pt([R(-.008,.008),-.09+i*.0029,0],[0,0,1],hex('#0a0a14'),0,1);
+ const wings=[['#8fe0ff','#1745d8'],['#ffd0ea','#d6247a'],['#fff0a8','#e08a00']];
+ for(let b=0;b<3;b++){for(const sx of [-1,1])for(const [cx,cy,rx,ry,rot] of [[.11,.06,.12,.085,.55],[.075,-.065,.075,.058,-.6]])
+   for(let i=0;i<420;i++){const r=Math.sqrt((i+.5)/420),a=i*2.39996,x=Math.cos(a)*r*rx,y=Math.sin(a)*r*ry;
+    pt([sx*(cx+x*Math.cos(rot)-y*Math.sin(rot)),cy+x*Math.sin(rot)+y*Math.cos(rot),0],[b,0,0],r>.82?(i%5?hex('#07102e'):hex('#e8f4ff')):mix(hex(wings[b][0]),hex(wings[b][1]),r*1.1),0,1)}
+  for(let i=0;i<60;i++)pt([R(-.008,.008),-.09+i*.0029,0],[b,0,0],hex('#0a0a14'),0,1)}
+ const flies=D.length/11;
+ const pc=hex(kind==2||kind==4?'#ffcf1f':kind==5?'#ffffff':PAL3[1]),pd=mix(pc,hex(PAL3[0]),.45);
+ for(let f=0;f<46;f++){const seed=[R(),R(),R()];for(let i=0;i<70;i++){const q=Math.sqrt((i+.5)/70),a=i*2.39996;pt([Math.cos(a)*q*.028,Math.sin(a)*q*.048,0],seed,mix(pd,pc,q),0,2)}}
+ const falls=D.length/11;
+ for(let f=0;f<22;f++){const seed=[R(),R(),R()];for(let i=0;i<120;i++){const a=i*.3927*1.7,q=Math.sqrt((i+.5)/120),x=16*Math.pow(Math.sin(a),3),y=13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
+   pt([x*q*.0036,y*q*.0036,0],seed,mix(hex('#ff9fc0'),hex('#e02a62'),q),0,3)}}
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(D),gl.STATIC_DRAW);
  [['p',3,0],['n',3,3],['col',3,6],['m',2,9]].forEach(([nm,sz,off])=>{const l=gl.getAttribLocation(prog,nm);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,44,off*4)});
- count={main,all:D.length/11};built=colour}
+ count={main,flies,falls,all:D.length/11}}
 
 const ease=x=>{x=x<0?0:x>1?1:x;return x*x*(3-2*x)};
 return{canvas:cv3,
- draw(t,time,{colour,yaw,auto,W,H,dpr,top,bottom,butterfly}){
-  if(built!==colour)make(colour);
-  const w=Math.round(W*dpr),h=Math.round(H*dpr);if(cv3.width!==w||cv3.height!==h){cv3.width=w;cv3.height=h}
+ draw(t,time,{colour,kind,wrap,name,yaw,auto,W,H,dpr,top,bottom,fx}){
+  const key=[colour,kind,wrap,name,document.fonts&&document.fonts.status].join('|');if(built!==key){built=key;make(colour,kind,wrap,name)}
+  dpr=Math.min(dpr,1.6);const w=Math.round(W*dpr),h=Math.round(H*dpr);if(cv3.width!==w||cv3.height!==h){cv3.width=w;cv3.height=h}
   gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(t<=0)return;gl.enable(gl.DEPTH_TEST);
-  const avail=H-top-bottom,fit=Math.min(W/2.5,avail/3.25);
-  // camera: assemble, fly in to the lilies, pull back, then keep turning
+  const avail=Math.max(120,H-top-bottom),fit=Math.min(W/2.6,avail/3.45);
+  // camera: assemble, fly in to the blooms, pull back, then keep turning
   const z=auto?ease((t-6)/2.2)*(1-ease((t-11)/2.2)):0;
-  gl.uniform1f(U.t,t);gl.uniform1f(U.yaw,yaw+(auto?Math.sin(t*.28)*.55:0));gl.uniform1f(U.pitch,.38+z*.42);
-  gl.uniform1f(U.scale,fit*(1+z*1.15));gl.uniform1f(U.dist,5);gl.uniform1f(U.ty,-.1+z*.95);gl.uniform1f(U.dpr,dpr);
+  gl.uniform1f(U.t,t);gl.uniform1f(U.time,time);gl.uniform1f(U.spark,fx&8?1:0);gl.uniform1f(U.yaw,yaw+(auto?Math.sin(t*.28)*.55:0));gl.uniform1f(U.pitch,.38+z*.42);
+  gl.uniform1f(U.scale,fit*(1+z*1.15));gl.uniform1f(U.dist,5);gl.uniform1f(U.ty,-.08+z*.95);gl.uniform1f(U.dpr,dpr);
   gl.uniform2f(U.res,W,H);gl.uniform2f(U.cen,W/2,top+avail/2);
-  gl.uniform1f(U.flap,.25+.85*Math.abs(Math.sin(time*7)));
-  const a=time*.55,intro=1-ease(t/2.5);gl.uniform3f(U.bpos,Math.cos(a)*1.05-intro*1.6,.95+Math.sin(a*1.7)*.28-intro*.9,Math.sin(a)*.9+.3);
-  gl.drawArrays(gl.POINTS,0,butterfly?count.all:count.main)}}
+  gl.drawArrays(gl.POINTS,0,count.main);
+  if(fx&1)gl.drawArrays(gl.POINTS,count.main,count.flies-count.main);
+  if(fx&2)gl.drawArrays(gl.POINTS,count.flies,count.falls-count.flies);
+  if(fx&16)gl.drawArrays(gl.POINTS,count.falls,count.all-count.falls)}}
 })();
 </script>
 <script>
@@ -225,8 +272,8 @@ const PAL=[ // deep, body, light, stem, paper, ribbon
 const BG=[['#04020c',null,null],['#14050c','#c2410c','#9d174d'],['#020b14','#0e7490','#1d4ed8'],['#030d07','#15803d','#4d7c0f'],['#000000','#000000','#000000']];
 const TUNES=[[[523,659,784,880,1047,880,784,1047,1319,1175,1047,784,880,1047],.45,'sine'],[[1047,1319,1568,1319,1760,1568,1319,1175,1319,1047,1175,1319,1047],.34,'triangle'],[[659,784,880,784,988,1175,988,880,784,880,988,1319,1175,1319],.24,'triangle']];
 const OCC=[null,['Sorry',1,1,'I am truly sorry. You matter to me.','ይቅርታ አድርግልኝ። ለኔ ትልቅ ቦታ አለህ/ሽ።'],['I love you',1,3,'You make my days brighter.','ቀኖቼን ታበራለህ/ሪያለሽ።'],['Happy birthday',3,1,'May this year bring you joy.','ዘመኑ የደስታ ይሁንልህ/ሽ።'],['Thank you',2,2,'Thank you for being there.','ስለነበርክ/ሽ አመሰግናለሁ።'],['መልካም በዓል',4,2,'Wishing you a joyful holiday.','በዓሉ የደስታ ይሁንልህ/ሽ።']];
-const T={en:{lily:'Lily and rose (3D)',mlink:'Your own song (link)',tgplay:'Play song on Telegram',mbad:'This link is not supported. Use a YouTube video, a public Telegram post, or a direct https .mp3 link.',myt:'YouTube shows a small player with the video.',mtg:'Telegram songs open in Telegram when the receiver taps the button.',mau:'The song plays inside the page.',occ:'Occasion (fills it in for you)',o0:'My own',o1:'Apology',o2:'Love',o3:'Birthday',o4:'Thank you',o5:'Holiday',more:'More options',tulip:'Tulip',adey:'Adey Abeba',daisy:'Daisy',c3:'Red',c4:'Blue',c5:'White',bg:'Background',b0:'Night, matches flower',b1:'Sunset',b2:'Ocean',b3:'Forest',b4:'Plain black',wrap:'Wrapping',w0:'Sheer paper',w1:'Kraft paper',w2:'Ribbon only',music:'Music',m0:'Soft',m1:'Music box',m2:'Lively',m3:'None',fx:'Effects',f0:'Butterflies',f1:'Falling petals',f2:'Light waves',f3:'Sparkles',f4:'Hearts',tap:'Tap to open',close:'Close',head:'Big word on top',to:'Their name',msg:'Your letter (optional)',from:'Your name',flower:'Flower',lav:'Lavender',rose:'Rose',sun:'Sunflower',color:'Paper and ribbon',c0:'Purple',c1:'Pink',c2:'Gold',preview:'Preview',copy:'Copy link',make:'Make yours, free',back:'Back to editing',letter:'Read letter',replay:'Replay',own:'Send your own',on:'Sound on',off:'Sound off',note:'Your words are stored inside the link, not on a server. Anyone who has the link can read them.',copied:'Link copied. Paste it in any chat.',manual:'Copy the link above.',gift:'A gift for you',forx:'A gift for '},
-am:{lily:'ሊሊ እና ጽጌረዳ (3D)',mlink:'የራስህ ሙዚቃ (ሊንክ)',tgplay:'ሙዚቃውን በ Telegram ስማ',mbad:'ይህ ሊንክ አይደገፍም። የ YouTube ቪዲዮ፣ public የ Telegram post ወይም ቀጥታ .mp3 ሊንክ ተጠቀም።',myt:'YouTube ትንሽ ማጫወቻ ከቪዲዮው ጋር ያሳያል።',mtg:'የ Telegram ሙዚቃ ተቀባዩ ቁልፉን ሲነካ Telegram ውስጥ ይከፈታል።',mau:'ሙዚቃው ገጹ ውስጥ ይጫወታል።',occ:'ምክንያት (ራሱ ይሞላልሃል)',o0:'የራሴ',o1:'ይቅርታ',o2:'ፍቅር',o3:'ልደት',o4:'ምስጋና',o5:'በዓል',more:'ተጨማሪ ምርጫዎች',tulip:'ቱሊፕ',adey:'አደይ አበባ',daisy:'ዴዚ',c3:'ቀይ',c4:'ሰማያዊ',c5:'ነጭ',bg:'ጀርባ',b0:'ምሽት (ከአበባው ጋር)',b1:'ጀምበር',b2:'ውቅያኖስ',b3:'ደን',b4:'ጥቁር ብቻ',wrap:'መጠቅለያ',w0:'ስስ ወረቀት',w1:'ክራፍት ወረቀት',w2:'ሪባን ብቻ',music:'ሙዚቃ',m0:'ለስላሳ',m1:'ሙዚቃ ሳጥን',m2:'ሞቅ ያለ',m3:'ያለ ሙዚቃ',fx:'Effects',f0:'ቢራቢሮ',f1:'የሚረግፍ ቅጠል',f2:'የብርሃን ሞገድ',f3:'ብልጭልጭ',f4:'ልብ',tap:'ለመክፈት ንካ',close:'ዝጋ',head:'ከላይ የሚታየው ቃል',to:'የሚቀበለው ሰው ስም',msg:'ደብዳቤ (ካስፈለገ)',from:'የአንተ/ቺ ስም',flower:'አበባ',lav:'ላቬንደር',rose:'ጽጌረዳ',sun:'የሱፍ አበባ',color:'መጠቅለያና ሪባን',c0:'ሐምራዊ',c1:'ሮዝ',c2:'ወርቃማ',preview:'ቅድመ እይታ',copy:'ሊንክ ቅዳ',make:'የራስህን በነፃ ሥራ',back:'ወደ ማስተካከያ',letter:'ደብዳቤ',replay:'እንደገና',own:'አንተም ላክ',on:'ድምጽ አብራ',off:'ድምጽ አጥፋ',note:'ጽሑፉ ሊንኩ ውስጥ ነው፤ ሰርቨር ላይ አይቀመጥም። ሊንኩ ያለው ሰው ያነበዋል።',copied:'ሊንኩ ተቀድቷል። ቻት ላይ ለጥፈው።',manual:'ከላይ ያለውን ሊንክ ቅዳ።',gift:'የተላከ ስጦታ አለ',forx:'ስጦታ ለ '}};
+const T={en:{lily:'Lily and rose',mlink:'Your own song (link)',tgplay:'Play song on Telegram',mbad:'This link is not supported. Use a YouTube video, a public Telegram post, or a direct https .mp3 link.',myt:'YouTube shows a small player with the video.',mtg:'Telegram songs open in Telegram when the receiver taps the button.',mau:'The song plays inside the page.',occ:'Occasion (fills it in for you)',o0:'My own',o1:'Apology',o2:'Love',o3:'Birthday',o4:'Thank you',o5:'Holiday',more:'More options',tulip:'Tulip',adey:'Adey Abeba',daisy:'Daisy',c3:'Red',c4:'Blue',c5:'White',bg:'Background',b0:'Night, matches flower',b1:'Sunset',b2:'Ocean',b3:'Forest',b4:'Plain black',wrap:'Wrapping',w0:'Sheer paper',w1:'Kraft paper',w2:'Ribbon only',music:'Music',m0:'Soft',m1:'Music box',m2:'Lively',m3:'None',fx:'Effects',f0:'Butterflies',f1:'Falling petals',f2:'Light waves',f3:'Sparkles',f4:'Hearts',tap:'Tap to open',close:'Close',head:'Big word on top',to:'Their name',msg:'Your letter (optional)',from:'Your name',flower:'Flower',lav:'Lavender',rose:'Rose',sun:'Sunflower',color:'Paper and ribbon',c0:'Purple',c1:'Pink',c2:'Gold',preview:'Preview',copy:'Copy link',make:'Make yours, free',back:'Back to editing',letter:'Read letter',replay:'Replay',own:'Send your own',on:'Sound on',off:'Sound off',note:'Your words are stored inside the link, not on a server. Anyone who has the link can read them.',copied:'Link copied. Paste it in any chat.',manual:'Copy the link above.',gift:'A gift for you',forx:'A gift for '},
+am:{lily:'ሊሊ እና ጽጌረዳ',mlink:'የራስህ ሙዚቃ (ሊንክ)',tgplay:'ሙዚቃውን በ Telegram ስማ',mbad:'ይህ ሊንክ አይደገፍም። የ YouTube ቪዲዮ፣ public የ Telegram post ወይም ቀጥታ .mp3 ሊንክ ተጠቀም።',myt:'YouTube ትንሽ ማጫወቻ ከቪዲዮው ጋር ያሳያል።',mtg:'የ Telegram ሙዚቃ ተቀባዩ ቁልፉን ሲነካ Telegram ውስጥ ይከፈታል።',mau:'ሙዚቃው ገጹ ውስጥ ይጫወታል።',occ:'ምክንያት (ራሱ ይሞላልሃል)',o0:'የራሴ',o1:'ይቅርታ',o2:'ፍቅር',o3:'ልደት',o4:'ምስጋና',o5:'በዓል',more:'ተጨማሪ ምርጫዎች',tulip:'ቱሊፕ',adey:'አደይ አበባ',daisy:'ዴዚ',c3:'ቀይ',c4:'ሰማያዊ',c5:'ነጭ',bg:'ጀርባ',b0:'ምሽት (ከአበባው ጋር)',b1:'ጀምበር',b2:'ውቅያኖስ',b3:'ደን',b4:'ጥቁር ብቻ',wrap:'መጠቅለያ',w0:'ስስ ወረቀት',w1:'ክራፍት ወረቀት',w2:'ሪባን ብቻ',music:'ሙዚቃ',m0:'ለስላሳ',m1:'ሙዚቃ ሳጥን',m2:'ሞቅ ያለ',m3:'ያለ ሙዚቃ',fx:'Effects',f0:'ቢራቢሮ',f1:'የሚረግፍ ቅጠል',f2:'የብርሃን ሞገድ',f3:'ብልጭልጭ',f4:'ልብ',tap:'ለመክፈት ንካ',close:'ዝጋ',head:'ከላይ የሚታየው ቃል',to:'የሚቀበለው ሰው ስም',msg:'ደብዳቤ (ካስፈለገ)',from:'የአንተ/ቺ ስም',flower:'አበባ',lav:'ላቬንደር',rose:'ጽጌረዳ',sun:'የሱፍ አበባ',color:'መጠቅለያና ሪባን',c0:'ሐምራዊ',c1:'ሮዝ',c2:'ወርቃማ',preview:'ቅድመ እይታ',copy:'ሊንክ ቅዳ',make:'የራስህን በነፃ ሥራ',back:'ወደ ማስተካከያ',letter:'ደብዳቤ',replay:'እንደገና',own:'አንተም ላክ',on:'ድምጽ አብራ',off:'ድምጽ አጥፋ',note:'ጽሑፉ ሊንኩ ውስጥ ነው፤ ሰርቨር ላይ አይቀመጥም። ሊንኩ ያለው ሰው ያነበዋል።',copied:'ሊንኩ ተቀድቷል። ቻት ላይ ለጥፈው።',manual:'ከላይ ያለውን ሊንክ ቅዳ።',gift:'የተላከ ስጦታ አለ',forx:'ስጦታ ለ '}};
 let lang='en';try{lang=localStorage.getItem('lang')==='am'?'am':'en'}catch(e){}
 let gift={h:'Sorry',to:'',m:'',from:'',k:6,c:1,bg:4,w:0,mu:0,fx:15,u:''};
 // only known music sources are ever used, and only through rebuilt URLs
@@ -252,7 +299,7 @@ function petal(col,hi,pointed){const s=document.createElement('canvas');s.width=
  const gr=x.createLinearGradient(24,46,24,2);gr.addColorStop(0,col);gr.addColorStop(1,hi);x.fillStyle=gr;x.beginPath();x.moveTo(24,46);
  if(pointed){x.quadraticCurveTo(6,26,24,2);x.quadraticCurveTo(42,26,24,46)}else{x.bezierCurveTo(-4,30,4,0,24,7);x.bezierCurveTo(44,0,52,30,24,46)}
  x.fill();x.strokeStyle='rgba(0,0,0,.22)';x.lineWidth=1.2;x.stroke();return s}
-function build(){order=null;seed=7;stems=[];flor=[];if(gift.k==6&&!B3)gift.k=1;const p=PAL[gift.c],K=gift.k==6?1:gift.k;
+function build(){order=null;seed=7;stems=[];flor=[];const p=PAL[gift.c],K=gift.k==6?1:gift.k; // 2D shapes are only the fallback without WebGL
  sprites=K==0?[sprite(p[0],p[1]),sprite(p[1],p[2]),sprite(p[1],p[2])]
   :K==1||K==3?[petal(p[0],p[1]),petal(p[0],p[2]),petal(p[1],p[2])]
   :K==2?[petal('#c76a00','#ffc21c',1),petal('#e08a00','#ffe25a',1),petal('#2b1606','#8a5418')]
@@ -314,7 +361,7 @@ function frame(now){
  if(!drag)yaw+=((still?0:Math.sin(time*.45)*.22*clamp((t-6)/3))-yaw)*.03;
  const cs=Math.cos(yaw),sn=Math.sin(yaw);
  for(const s of stems){s.rx=(s.x-BX)*cs+s.z*sn+BX-s.x;s.rz=s.z*cs-(s.x-BX)*sn}
- const three=gift.k==6&&!!B3;if(B3){B3.canvas.hidden=!three;if(three)B3.draw(t,time,{colour:gift.c,yaw:turn,auto:!still&&!touched,W,H,dpr,top:TOP,bottom:BOT,butterfly:!!(F&1)})}
+ const three=!!B3;if(B3){B3.canvas.hidden=!three;if(three)B3.draw(t,time,{colour:gift.c,kind:gift.k,wrap:gift.w,name:gift.to,yaw:turn,auto:!still&&!touched,W,H,dpr,top:TOP,bottom:BOT,fx:F})}
  if(!three){
  // back paper
  sheet([[BX,1100],[120,640],[190,520],[300,590],[400,470],[500,540],[620,455],[720,575],[830,510],[885,650]],(t-3.6)/1.2,0,500,.22);
@@ -355,16 +402,18 @@ function frame(now){
  if(t<1.6)sparkle(BX,1000,70*Math.sin(Math.PI*clamp(t/1.6)),.9);
  if(!three&&t>4&&F&8)for(let i=0;i<16;i++){const f=flor[(i*397+Math.floor(time*.6+i*.37)*131)%flor.length],a=Math.max(0,Math.sin(Math.PI*((time*.6+i*.37)%1)));sparkle(f.x,f.y,6+a*16,a)}
 if(t>6){const a=clamp((t-6)/2);
-  for(let i=0;i<(F&2?14:0);i++){const v=(time*(.04+i%4*.012)+i*.137)%1,x=(i*173)%900+50+Math.sin(time+i)*40,y=150+v*1250;g.globalAlpha=a*.6*Math.sin(Math.PI*v);g.drawImage(sprites[i%2],x,y,18,18)}
+  for(let i=0;i<(F&2&&!three?14:0);i++){const v=(time*(.04+i%4*.012)+i*.137)%1,x=(i*173)%900+50+Math.sin(time+i)*40,y=150+v*1250;g.globalAlpha=a*.6*Math.sin(Math.PI*v);g.drawImage(sprites[i%2],x,y,18,18)}
   for(let i=0;i<(F&1&&!three?3:0);i++){const q=time*.35+i*2.1,x=BX+Math.sin(q*(1+i*.17))*380,y=420+i*130+Math.sin(q*2.3)*110,flap=.25+.75*Math.abs(Math.sin(time*11+i));
    g.save();g.translate(x,y);g.rotate(Math.cos(q)*.4);g.scale(flap,1);g.globalAlpha=a*.95;g.fillStyle=['#ffd6f2','#bfe3ff','#ffe9a8'][i];
    for(const d of [-1,1]){g.beginPath();g.ellipse(d*17,-8,18,13,d*-.6,0,7);g.ellipse(d*11,11,11,9,d*.6,0,7);g.fill()}
    g.fillStyle='#2a1c63';g.fillRect(-2,-15,4,30);g.restore()}
-  g.fillStyle='#ff6f9f';for(let i=0;i<(F&16?12:0);i++){const v=(time*(.05+i%3*.015)+i*.211)%1,x=(i*227)%900+50+Math.sin(time*1.3+i)*30,y=1300-v*1200,r=10+i%3*5;
+  g.fillStyle='#ff6f9f';for(let i=0;i<(F&16&&!three?12:0);i++){const v=(time*(.05+i%3*.015)+i*.211)%1,x=(i*227)%900+50+Math.sin(time*1.3+i)*30,y=1300-v*1200,r=10+i%3*5;
    g.globalAlpha=a*.8*Math.sin(Math.PI*v);g.beginPath();g.moveTo(x,y+r);g.bezierCurveTo(x-r*2,y-r*.4,x-r*.6,y-r*1.6,x,y-r*.5);g.bezierCurveTo(x+r*.6,y-r*1.6,x+r*2,y-r*.4,x,y+r);g.fill()}
   g.globalAlpha=1}
  burst=burst.filter(b=>b.life>0);
- for(const b of burst){b.x+=b.vx;b.y+=b.vy;b.vy+=.12;b.life-=.012;g.globalAlpha=clamp(b.life);g.drawImage(sprites[b.sh],b.x,b.y,22,22)}
+ const tc=$('top');if(tc.width!==cv.width||tc.height!==cv.height){tc.width=cv.width;tc.height=cv.height}
+ const o=tc.getContext('2d');o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,tc.width,tc.height);o.setTransform(dpr*S,0,0,dpr*S,dpr*OX,dpr*OY);
+ for(const b of burst){b.x+=b.vx;b.y+=b.vy;b.vy+=.12;b.life-=.012;o.globalAlpha=clamp(b.life);o.drawImage(sprites[b.sh],b.x,b.y,22,22)}
  g.globalAlpha=1;
  if(t>6)$('h').classList.remove('wait');
  requestAnimationFrame(frame)}
